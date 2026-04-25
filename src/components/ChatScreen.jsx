@@ -92,11 +92,13 @@ export default function ChatScreen() {
     try {
       const apiMessages = toApiMessages(withUser);
       const data = await sendMessage(apiMessages, "chat");
+      console.log("API response:", data);
       let parsed;
       try {
         const raw = data.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
         parsed = JSON.parse(raw);
-      } catch {
+      } catch (parseErr) {
+        console.error("JSON parse failed:", parseErr, "raw content:", data.content);
         parsed = { message: data.content.trim() || "微光走神了一下，请再说一遍。", shouldEnd: false };
       }
 
@@ -135,6 +137,7 @@ export default function ChatScreen() {
         setIsDiaryGenerating(true);
       }
     } catch (err) {
+      console.error("sendMessage failed:", err);
       const errMsg = {
         id: crypto.randomUUID(),
         role: "ai",

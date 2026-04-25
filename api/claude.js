@@ -22,8 +22,7 @@ export default async function handler(req, res) {
   const response = await client.chat.completions.create({
     model: "deepseek-chat",
     max_tokens: mode === "chat" ? 200 : 800,
-    response_format: { type: "json_object" },
-    messages: [
+messages: [
       { role: "system", content: systemPrompt },
       ...messages,
     ],
