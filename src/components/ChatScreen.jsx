@@ -59,7 +59,7 @@ export default function ChatScreen() {
 
   function toApiMessages(msgs) {
     return msgs
-      .filter((m) => m.type === "chat" && m.content)
+      .filter((m) => m.type === "chat" && m.content && !m.isError)
       .map((m) => ({
         role: m.role === "ai" ? "assistant" : "user",
         content: m.content,
@@ -143,6 +143,7 @@ export default function ChatScreen() {
         role: "ai",
         type: "chat",
         content: "微光走神了一下，请再说一遍。",
+        isError: true,
         timestamp: Date.now(),
       };
       const withErr = [...withUser, errMsg];

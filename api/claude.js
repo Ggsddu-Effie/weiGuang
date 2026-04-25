@@ -19,14 +19,19 @@ export default async function handler(req, res) {
 
   const systemPrompt = mode === "chat" ? CHAT_SYSTEM_PROMPT : DIARY_SYSTEM_PROMPT;
 
-  const response = await client.chat.completions.create({
-    model: "deepseek-chat",
-    max_tokens: mode === "chat" ? 200 : 800,
-messages: [
-      { role: "system", content: systemPrompt },
-      ...messages,
-    ],
-  });
+  try {
+    const response = await client.chat.completions.create({
+      model: "deepseek-chat",
+      max_tokens: mode === "chat" ? 200 : 800,
+      messages: [
+        { role: "system", content: systemPrompt },
+        ...messages,
+      ],
+    });
 
-  res.json({ content: response.choices[0].message.content });
+    res.json({ content: response.choices[0].message.content });
+  } catch (err) {
+    console.error("DeepSeek API error:", err.message);
+    res.status(500).json({ error: err.message });
+  }
 }
