@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import {
   loadData,
   saveMessages,
@@ -8,6 +8,7 @@ import {
 } from "../lib/storage";
 import { sendMessage } from "../lib/claude";
 import MessageBubble from "./MessageBubble";
+import LoadingText from "./LoadingText";
 
 function buildGreeting(isFirstEver) {
   if (isFirstEver) return "嗨，我是微光。今天过得怎么样？";
@@ -27,6 +28,7 @@ export default function ChatScreen() {
   const [isDiaryGenerating, setIsDiaryGenerating] = useState(false);
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
+  const inactivityTimerRef = useRef(null);
 
   useEffect(() => {
     if (isNewDay()) {
@@ -49,13 +51,38 @@ export default function ChatScreen() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+  }, [messages, isDiaryGenerating]);
+
+  useEffect(() => {
+    return () => clearTimeout(inactivityTimerRef.current);
+  }, []);
 
   const CLOSING_LINES = [
     "我先帮你把刚刚这些记下来。",
     "我想我有点明白今天的感觉了。",
     "那我先帮你记下来。",
   ];
+
+  const triggerDiaryGeneration = useCallback((currentMessages) => {
+    setIsDiaryGenerating(true);
+    setMessages(currentMessages);
+    saveMessages(currentMessages);
+  }, []);
+
+  const resetInactivityTimer = useCallback((currentMessages) => {
+    clearTimeout(inactivityTimerRef.current);
+    inactivityTimerRef.current = setTimeout(() => {
+      const inactivityMsg = {
+        id: crypto.randomUUID(),
+        role: "ai",
+        type: "chat",
+        content: "人呢，我先记下咯。",
+        timestamp: Date.now(),
+      };
+      const updated = [...currentMessages, inactivityMsg];
+      triggerDiaryGeneration(updated);
+    }, 90000);
+  }, [triggerDiaryGeneration]);
 
   function toApiMessages(msgs) {
     return msgs
@@ -88,6 +115,7 @@ export default function ChatScreen() {
     saveMessages(withUser);
     setInput("");
     setIsLoading(true);
+    clearTimeout(inactivityTimerRef.current);
 
     try {
       const apiMessages = toApiMessages(withUser);
@@ -129,12 +157,14 @@ export default function ChatScreen() {
         withAi = [...withAi, closingMsg];
       }
 
-      setMessages(withAi);
-      saveMessages(withAi);
       setIsLoading(false);
 
       if (parsed.shouldEnd) {
-        setIsDiaryGenerating(true);
+        triggerDiaryGeneration(withAi);
+      } else {
+        setMessages(withAi);
+        saveMessages(withAi);
+        resetInactivityTimer(withAi);
       }
     } catch (err) {
       console.error("sendMessage failed:", err);
@@ -168,6 +198,7 @@ export default function ChatScreen() {
         {isLoading && (
           <MessageBubble role="ai" content="..." />
         )}
+        {isDiaryGenerating && <LoadingText />}
         <div ref={bottomRef} />
       </div>
       <form className="input-area" onSubmit={handleSubmit}>

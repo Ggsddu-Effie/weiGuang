@@ -79,6 +79,21 @@ body {
   border-bottom-right-radius: 4px;
 }
 
+/* LoadingText breathing animation */
+@keyframes breathe {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 1; }
+}
+
+.loading-text {
+  align-self: flex-start;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  font-family: var(--font-serif);
+  padding: 6px 0;
+  animation: breathe 2s ease-in-out infinite;
+}
+
 /* Input area */
 .input-area {
   display: flex;
