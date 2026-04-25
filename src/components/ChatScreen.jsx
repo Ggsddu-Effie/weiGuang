@@ -94,8 +94,10 @@ export default function ChatScreen() {
       const data = await sendMessage(apiMessages, "chat");
       let parsed;
       try {
-        parsed = JSON.parse(data.content);
+        const raw = data.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        parsed = JSON.parse(raw);
       } catch {
+        console.error("JSON parse failed, raw content:", data.content);
         parsed = { message: "微光走神了一下，请再说一遍。", shouldEnd: false };
       }
 
