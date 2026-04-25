@@ -44,7 +44,7 @@
   Acceptance: App shows the greeting message on first open. Typing in the input and pressing Enter/send adds a user bubble (right-aligned). AI and user bubbles are visually distinct. Past messages load on refresh. "过去对话往上拉可显示" appears when there's history.
   Verify: Run `npm run dev`. Confirm greeting appears. Type a message and confirm a right-aligned bubble appears. Refresh — confirm the bubble is still there (loaded from localStorage). Open the app a second time — confirm the "过去对话" hint appears.
 
-- [ ] **6. Live AI conversation**
+- [x] **6. Live AI conversation**
   Spec ref: `spec.md > Frontend > ChatScreen` (data flow section), `spec.md > Ending Detection Logic`
   What to build: Wire `lib/claude.js` into `ChatScreen`. When the user submits a message: (1) append user bubble to `messages[]`, save to localStorage; (2) set `isLoading: true`, disable input; (3) call `sendMessage(messages, "chat")`; (4) parse the response JSON `{ message, shouldEnd }`; (5) append AI bubble, save to localStorage, set `isLoading: false`; (6) if `shouldEnd: true`, append the closing transition line (one of: "我先帮你把刚刚这些记下来。" / "我想我有点明白今天的感觉了。" / "那我先帮你记下来。") and store that `shouldEnd` state for step 7. Also save `userName` to localStorage whenever Claude's response implies a name was learned (handle this by checking if Claude's message includes a name acknowledgment pattern — or simply update userName via a manual trigger for now; full name detection can be refined in step 3's prompt testing). Wrap JSON parse in try/catch — on failure show: "微光走神了一下，请再说一遍。"
   Acceptance: A full conversation works end-to-end: user types → AI responds in 微光's voice → messages persist on refresh → after enough turns, `shouldEnd: true` triggers the closing line.
