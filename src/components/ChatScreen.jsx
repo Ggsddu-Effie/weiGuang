@@ -9,6 +9,7 @@ import {
 import { sendMessage } from "../lib/claude";
 import MessageBubble from "./MessageBubble";
 import LoadingText from "./LoadingText";
+import DiaryCard from "./DiaryCard";
 
 function buildGreeting(isFirstEver) {
   if (isFirstEver) return "嗨，我是微光。今天过得怎么样？";
@@ -63,10 +64,49 @@ export default function ChatScreen() {
     "那我先帮你记下来。",
   ];
 
-  const triggerDiaryGeneration = useCallback((currentMessages) => {
+  const triggerDiaryGeneration = useCallback(async (currentMessages) => {
     setIsDiaryGenerating(true);
     setMessages(currentMessages);
     saveMessages(currentMessages);
+
+    try {
+      const apiMessages = toApiMessages(currentMessages);
+      const data = await sendMessage(apiMessages, "diary");
+      let parsed;
+      try {
+        const raw = data.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = {
+          date: `${new Date().getMonth() + 1}月${new Date().getDate()}日`,
+          title: "今天的一段时光",
+          body: data.content,
+          observation: "在微光看来，这是属于你的一天。",
+        };
+      }
+
+      const diaryMsg = {
+        id: crypto.randomUUID(),
+        role: "ai",
+        type: "diary",
+        content: null,
+        diaryData: {
+          date: parsed.date,
+          title: parsed.title,
+          body: parsed.body,
+          observation: parsed.observation,
+        },
+        timestamp: Date.now(),
+      };
+
+      const withDiary = [...currentMessages, diaryMsg];
+      setMessages(withDiary);
+      saveMessages(withDiary);
+    } catch (err) {
+      console.error("Diary generation failed:", err);
+    } finally {
+      setIsDiaryGenerating(false);
+    }
   }, []);
 
   const resetInactivityTimer = useCallback((currentMessages) => {
@@ -191,7 +231,9 @@ export default function ChatScreen() {
           <p className="past-hint">过去对话往上拉可显示</p>
         )}
         {messages.map((msg) => {
-          if (msg.type === "diary") return null;
+          if (msg.type === "diary") {
+            return <DiaryCard key={msg.id} diaryData={msg.diaryData} />;
+          }
           return (
             <MessageBubble key={msg.id} role={msg.role} content={msg.content} />
           );

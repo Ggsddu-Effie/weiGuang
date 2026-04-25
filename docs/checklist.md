@@ -50,13 +50,13 @@
   Acceptance: A full conversation works end-to-end: user types → AI responds in 微光's voice → messages persist on refresh → after enough turns, `shouldEnd: true` triggers the closing line.
   Verify: Have a 3–4 turn conversation. Confirm each AI response is in Chinese, 1–2 sentences, warm and reactive. Refresh and confirm all messages persist. Continue until 微光 ends the conversation naturally and the closing line appears.
 
-- [ ] **7. Conversation ending + LoadingText**
+- [x] **7. Conversation ending + LoadingText**
   Spec ref: `spec.md > Ending Detection Logic`, `spec.md > Frontend > LoadingText`
   What to build: After the closing transition line appears (from step 6), set `isDiaryGenerating: true` and render `LoadingText.jsx` in the chat thread. `LoadingText` displays "正在慢慢写下这一段..." with a CSS breathing animation (keyframe: `0%, 100% { opacity: 0.3; } 50% { opacity: 1; }`, ~2s cycle). No spinner, no progress bar. Also implement the 90-second inactivity timer in `ChatScreen`: reset on every user message submission; if it fires, append "人呢，我先记下咯。" and trigger diary generation (same flow as `shouldEnd: true`).
   Acceptance: After `shouldEnd: true` or the inactivity timer fires, "正在慢慢写下这一段..." appears in the chat with a visible breathing/fading animation. The input is disabled during this state.
   Verify: Have a conversation until 微光 ends it. Confirm the loading text appears with the breathing animation — watch it fade in and out a couple of times. Also test the inactivity timer: start a conversation, then wait 90 seconds without typing and confirm "人呢，我先记下咯。" appears followed by the loading text.
 
-- [ ] **8. Diary generation + DiaryCard**
+- [x] **8. Diary generation + DiaryCard**
   Spec ref: `spec.md > Frontend > DiaryCard`, `spec.md > API Layer > Vercel Serverless Function` (mode: "diary")
   What to build: While `isDiaryGenerating: true`, call `sendMessage(messages, "diary")`. Parse the response `{ date, title, body, observation }`. Create a new message object with `role: "ai"`, `type: "diary"`, `diaryData: { date, title, body, observation }` and append it to `messages[]`. Save to localStorage. Set `isDiaryGenerating: false` (removes LoadingText). Render `DiaryCard.jsx` for any message with `type: "diary"`. Card structure (top to bottom): top spacer → date (small, quiet, format "4月25日") → title (larger) → body (2–3 paragraphs) → observation ("在微光看来，...") → bottom spacer. Styling: background `#F7F7F5`, Noto Serif SC typeface, generous line spacing, muted accent `#C9A4A4` used sparingly, no icons or UI chrome, full-width in chat thread. Below the card: a "保存图片" button (not wired yet — just the button).
   Acceptance: After the loading animation, a beautifully styled diary card appears inline in the chat thread. It contains date, title, 2–3 paragraphs of body in third person, and the "在微光看来，" observation line. The card feels calm and editorial — warm off-white background, literary typeface, spacious. The diary card persists on page refresh.
