@@ -1,1 +1,7 @@
-// Step 5: Single AI or user chat bubble
+export default function MessageBubble({ role, content }) {
+  return (
+    <div className={`bubble bubble--${role}`}>
+      <p>{content}</p>
+    </div>
+  );
+}

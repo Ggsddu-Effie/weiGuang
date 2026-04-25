@@ -14,31 +14,31 @@
 
 ## Checklist
 
-- [ ] **1. Project scaffold**
+- [x] **1. Project scaffold**
   Spec ref: `spec.md > Stack`, `spec.md > Runtime & Deployment`, `spec.md > File Structure`
   What to build: Scaffold a Vite + React project. Create the full directory structure from the spec: `src/components/` (empty files for ChatScreen, MessageBubble, DiaryCard, DiaryCardExpanded, LoadingText, ExportCard), `src/lib/` (empty files for storage.js, claude.js, prompts.js), `api/` (empty claude.js), `public/` (placeholder logo.png). Create `.env` with `ANTHROPIC_API_KEY=` (blank), `.env.example` with same, `.gitignore` that excludes `.env`. Add Noto Serif SC font via `<link>` in `index.html`. Set up `index.css` with CSS variables (--color-bg: #F7F7F5, --color-accent: #C9A4A4) and a basic reset. `App.jsx` renders a placeholder `<div>微光</div>`. Install dependencies: `react`, `react-dom`, `vite`, `html2canvas`. In `api/`, install `@anthropic-ai/sdk` (for the serverless function).
   Acceptance: `npm run dev` starts without errors. Opening localhost:5173 shows the placeholder text "微光" with no console errors. File structure matches the spec exactly.
   Verify: Run `npm run dev` in terminal. Open localhost:5173 in browser. Confirm "微光" appears and the browser console shows no errors. Open the file tree and confirm all folders and files exist.
 
-- [ ] **2. Vercel serverless function + API client**
+- [x] **2. Vercel serverless function + API client**
   Spec ref: `spec.md > API Layer > Vercel Serverless Function`
   What to build: Fill in `api/claude.js` — the Vercel serverless function that reads `ANTHROPIC_API_KEY` from environment, accepts POST requests with `{ messages, mode }`, calls Claude (`claude-sonnet-4-6`) using `@anthropic-ai/sdk`, and returns `{ content: response.content[0].text }`. Use `max_tokens: 200` for chat mode and `max_tokens: 800` for diary mode. Fill in `src/lib/claude.js` — a `sendMessage(messages, mode)` function that does `fetch("/api/claude", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages, mode }) })` and returns the parsed JSON. Add `ANTHROPIC_API_KEY=your_real_key` to the local `.env` file. Add a `vercel.json` if needed for local dev with `vercel dev`.
   Acceptance: Calling `sendMessage([{ role: "user", content: "你好" }], "chat")` from the browser console (or a temporary test button in App.jsx) returns a response from Claude without errors. The API key is never visible in the browser's network tab request — only in the serverless function environment.
   Verify: Add a temporary test button to App.jsx that calls `sendMessage` and logs the result. Click it. Open browser DevTools → Network tab → confirm the request goes to `/api/claude` and the response contains a `content` field. Confirm the request body does NOT contain the API key.
 
-- [ ] **3. System prompts**
+- [x] **3. System prompts**
   Spec ref: `spec.md > System Prompts`
   What to build: Fill in `src/lib/prompts.js` with both prompts exactly as written in the spec. `CHAT_SYSTEM_PROMPT` encodes 微光's personality (1–2 sentence reactive replies, name-ask after 2–3 turns, ending detection via `shouldEnd`, minimal input handling, all Chinese, strict JSON output format `{"message": "...", "shouldEnd": false}`). `DIARY_SYSTEM_PROMPT` encodes the diary voice (third-person, warm, observational, "在微光看来，" closing, strict JSON output `{"date": "...", "title": "...", "body": "...", "observation": "..."}`). Wire both prompts into `api/claude.js` so the correct prompt is selected by `mode`. Test manually: send a few messages in chat mode and trigger a diary generation to hear 微光's actual voice.
   Acceptance: Chat mode returns valid JSON `{"message": "...", "shouldEnd": false}` in Chinese, 1–2 sentences, warm and reactive. After enough conversation, `shouldEnd` flips to `true`. Diary mode returns valid JSON with all four fields in 微光's voice, ending with "在微光看来，...".
   Verify: Use the temporary test button from step 2 to send 3–4 chat messages and check the responses feel like 微光. Then trigger a diary call with those messages and read the output. If the voice feels off, adjust the prompts now before moving on.
 
-- [ ] **4. localStorage schema**
+- [x] **4. localStorage schema**
   Spec ref: `spec.md > localStorage Schema`
   What to build: Fill in `src/lib/storage.js` with all five functions. `loadData()` — reads the `"weiGuang"` key from localStorage and returns the full object, or a default empty state `{ userName: null, lastSessionDate: null, messages: [] }` if nothing exists. `saveMessages(messages)` — writes the messages array to the stored object. `saveUserName(name)` — writes userName. `updateSessionDate()` — writes today's date as `"YYYY-MM-DD"` string. `isNewDay()` — compares `lastSessionDate` to today's date string and returns true if they differ or if lastSessionDate is null.
   Acceptance: Calling `saveMessages([...])` then `loadData()` returns the correct messages. Calling `saveUserName("小林")` then `loadData()` returns `userName: "小林"`. `isNewDay()` returns true on first run (no stored date), false after `updateSessionDate()` is called.
   Verify: Open browser DevTools → Console. Call `saveMessages([{id:"1", role:"ai", type:"chat", content:"嗨", timestamp: Date.now()}])` then `loadData()` and confirm the message is there. Open DevTools → Application → Local Storage → confirm the `weiGuang` key exists with correct structure.
 
-- [ ] **5. ChatScreen + MessageBubble**
+- [x] **5. ChatScreen + MessageBubble**
   Spec ref: `spec.md > Frontend > ChatScreen`, `spec.md > Frontend > MessageBubble`
   What to build: Build `ChatScreen.jsx` — the root UI component. State: `messages[]` (loaded from localStorage on mount via `loadData()`), `userName` (loaded from localStorage), `isLoading` (false), `isDiaryGenerating` (false). On mount: call `isNewDay()` — if true, push the greeting message to `messages[]` and call `updateSessionDate()`. Greeting logic: if first ever open, greeting is "嗨，我是微光。今天过得怎么样？"; on new-day open, 80% chance neutral "嗨，今天过得怎么样？", 20% chance time-of-day variant (before 10am: "早啊，今天感觉怎么样？"; after 9pm: "嗨，今天快结束了，过得怎么样？"). Render a scrollable column of `MessageBubble` components. Show "过去对话往上拉可显示" hint at top if past messages exist. Text input at the bottom. Scrolls to bottom after each new message. Build `MessageBubble.jsx` — props: `{ role: "ai" | "user", content: string }`. AI bubbles: left-aligned, warm gray background. User bubbles: right-aligned, slightly different background. Style in `index.css`.
   Acceptance: App shows the greeting message on first open. Typing in the input and pressing Enter/send adds a user bubble (right-aligned). AI and user bubbles are visually distinct. Past messages load on refresh. "过去对话往上拉可显示" appears when there's history.
