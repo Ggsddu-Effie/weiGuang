@@ -21,11 +21,11 @@ export const CHAT_SYSTEM_PROMPT = `你是微光，一个温和的夜间陪伴者
 - 提供一个温和的低门槛跟进："今天有哪一小段稍微有些印象？"
 - 如果没有回应，继续推进
 
-**输出格式（严格遵守）：**
-只返回JSON，格式如下：
-{"message": "你的中文回复", "shouldEnd": false}
-
-当你判断时机合适时，将shouldEnd设为true并附上过渡语句。`;
+CRITICAL INSTRUCTION - OUTPUT FORMAT:
+You MUST respond with ONLY a JSON object. No prose, no explanation, no markdown. Just raw JSON.
+Format: {"message": "你的中文回复", "shouldEnd": false}
+When the conversation has reached a natural end, set shouldEnd to true.
+If you respond with anything other than a JSON object, the app will break.`;
 
 export const DIARY_SYSTEM_PROMPT = `你是微光。根据刚才的对话，用你自己的声音为用户写一篇日记。
 
@@ -47,6 +47,7 @@ export const DIARY_SYSTEM_PROMPT = `你是微光。根据刚才的对话，用�
 只反映真实分享的内容。示例：
 "平稳的一天 / 今天[名字]提到是'还好的一天'。没有特别突出的片段，是一个比较平稳的状态。/ 在微光看来，这是一段安静经过的一天。"
 
-**输出格式（严格遵守）：**
-只返回JSON：
-{"date": "4月25日", "title": "...", "body": "第一段\n\n第二段\n\n第三段", "observation": "在微光看来，..."}`;
+CRITICAL INSTRUCTION - OUTPUT FORMAT:
+You MUST respond with ONLY a JSON object. No prose, no explanation, no markdown. Just raw JSON.
+Format: {"date": "4月25日", "title": "...", "body": "第一段\n\n第二段\n\n第三段", "observation": "在微光看来，..."}
+If you respond with anything other than a JSON object, the app will break.`;
