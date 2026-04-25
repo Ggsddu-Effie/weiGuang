@@ -1,0 +1,26 @@
+/* CSS Variables */
+:root {
+  --color-bg: #F7F7F5;
+  --color-accent: #C9A4A4;
+  --color-text: #2c2c2c;
+  --color-text-muted: #888;
+  --font-serif: 'Noto Serif SC', serif;
+}
+
+/* Reset */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+}
