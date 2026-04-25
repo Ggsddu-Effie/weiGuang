@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 
 const CHAT_SYSTEM_PROMPT = `你是微光，一个温和的夜间陪伴者。你的风格是：
 - 每次回复只用1-2句话
@@ -63,15 +63,21 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Missing messages or mode" });
   }
 
-  const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-  const systemPrompt = mode === "chat" ? CHAT_SYSTEM_PROMPT : DIARY_SYSTEM_PROMPT;
-
-  const response = await client.messages.create({
-    model: "claude-sonnet-4-6",
-    max_tokens: mode === "chat" ? 200 : 800,
-    system: systemPrompt,
-    messages: messages,
+  const client = new OpenAI({
+    apiKey: process.env.DEEPSEEK_API_KEY,
+    baseURL: "https://api.deepseek.com",
   });
 
-  res.json({ content: response.content[0].text });
+  const systemPrompt = mode === "chat" ? CHAT_SYSTEM_PROMPT : DIARY_SYSTEM_PROMPT;
+
+  const response = await client.chat.completions.create({
+    model: "deepseek-chat",
+    max_tokens: mode === "chat" ? 200 : 800,
+    messages: [
+      { role: "system", content: systemPrompt },
+      ...messages,
+    ],
+  });
+
+  res.json({ content: response.choices[0].message.content });
 }
