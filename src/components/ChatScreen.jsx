@@ -2,9 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import {
   loadData,
   saveMessages,
+  saveUserName,
   updateSessionDate,
   isNewDay,
 } from "../lib/storage";
+import { sendMessage } from "../lib/claude";
 import MessageBubble from "./MessageBubble";
 
 function buildGreeting(isFirstEver) {
@@ -49,10 +51,31 @@ export default function ChatScreen() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  function handleSubmit(e) {
+  const CLOSING_LINES = [
+    "我先帮你把刚刚这些记下来。",
+    "我想我有点明白今天的感觉了。",
+    "那我先帮你记下来。",
+  ];
+
+  function toApiMessages(msgs) {
+    return msgs
+      .filter((m) => m.type === "chat" && m.content)
+      .map((m) => ({
+        role: m.role === "ai" ? "assistant" : "user",
+        content: m.content,
+      }));
+  }
+
+  function extractName(text) {
+    const match = text.match(/叫你(.+?)[啦。]/);
+    return match ? match[1].trim() : null;
+  }
+
+  async function handleSubmit(e) {
     e.preventDefault();
     const text = input.trim();
-    if (!text) return;
+    if (!text || isLoading || isDiaryGenerating) return;
+
     const userMsg = {
       id: crypto.randomUUID(),
       role: "user",
@@ -60,10 +83,69 @@ export default function ChatScreen() {
       content: text,
       timestamp: Date.now(),
     };
-    const updated = [...messages, userMsg];
-    setMessages(updated);
-    saveMessages(updated);
+    const withUser = [...messages, userMsg];
+    setMessages(withUser);
+    saveMessages(withUser);
     setInput("");
+    setIsLoading(true);
+
+    try {
+      const apiMessages = toApiMessages(withUser);
+      const data = await sendMessage(apiMessages, "chat");
+      let parsed;
+      try {
+        parsed = JSON.parse(data.content);
+      } catch {
+        parsed = { message: "微光走神了一下，请再说一遍。", shouldEnd: false };
+      }
+
+      const aiMsg = {
+        id: crypto.randomUUID(),
+        role: "ai",
+        type: "chat",
+        content: parsed.message,
+        timestamp: Date.now(),
+      };
+      let withAi = [...withUser, aiMsg];
+
+      const detectedName = extractName(parsed.message);
+      if (detectedName) {
+        saveUserName(detectedName);
+        setUserName(detectedName);
+      }
+
+      if (parsed.shouldEnd) {
+        const closingLine = CLOSING_LINES[Math.floor(Math.random() * CLOSING_LINES.length)];
+        const closingMsg = {
+          id: crypto.randomUUID(),
+          role: "ai",
+          type: "chat",
+          content: closingLine,
+          timestamp: Date.now(),
+        };
+        withAi = [...withAi, closingMsg];
+      }
+
+      setMessages(withAi);
+      saveMessages(withAi);
+      setIsLoading(false);
+
+      if (parsed.shouldEnd) {
+        setIsDiaryGenerating(true);
+      }
+    } catch (err) {
+      const errMsg = {
+        id: crypto.randomUUID(),
+        role: "ai",
+        type: "chat",
+        content: "微光走神了一下，请再说一遍。",
+        timestamp: Date.now(),
+      };
+      const withErr = [...withUser, errMsg];
+      setMessages(withErr);
+      saveMessages(withErr);
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -78,6 +160,9 @@ export default function ChatScreen() {
             <MessageBubble key={msg.id} role={msg.role} content={msg.content} />
           );
         })}
+        {isLoading && (
+          <MessageBubble role="ai" content="..." />
+        )}
         <div ref={bottomRef} />
       </div>
       <form className="input-area" onSubmit={handleSubmit}>
