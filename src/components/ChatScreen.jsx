@@ -76,13 +76,14 @@ export default function ChatScreen() {
         id: crypto.randomUUID(),
         role: "ai",
         type: "chat",
-        content: "人呢，我先记下咯。",
+        content: "嗯，我们可以先停在这儿。\n你之后想继续，或者换个话题也可以。",
         timestamp: Date.now(),
       };
       const updated = [...currentMessages, inactivityMsg];
-      triggerDiaryGeneration(updated);
-    }, 90000);
-  }, [triggerDiaryGeneration]);
+      setMessages(updated);
+      saveMessages(updated);
+    }, 180000);
+  }, []);
 
   function toApiMessages(msgs) {
     return msgs
