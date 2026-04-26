@@ -1,17 +1,17 @@
-export default function DiaryCard({ diaryData }) {
+export default function DiaryCard({ diaryData, onClick }) {
   const { date, title, body, observation } = diaryData;
 
   return (
-    <div className="diary-card">
+    <div className="diary-card" onClick={onClick} style={{ cursor: "pointer" }}>
       <div className="diary-spacer" />
       <p className="diary-date">{date}</p>
       <h2 className="diary-title">{title}</h2>
       <div className="diary-body">
-        {body.split("\n\n").map((para, i) => (
+        {body.split("\n\n").filter((para) => !para.trim().startsWith("在微光看来")).map((para, i) => (
           <p key={i}>{para}</p>
         ))}
       </div>
-      <p className="diary-observation">{observation}</p>
+      {observation && <p className="diary-observation">{observation}</p>}
       <div className="diary-spacer" />
       <button className="save-photo-btn">保存图片</button>
     </div>

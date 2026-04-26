@@ -10,6 +10,7 @@ import { sendMessage } from "../lib/claude";
 import MessageBubble from "./MessageBubble";
 import LoadingText from "./LoadingText";
 import DiaryCard from "./DiaryCard";
+import DiaryCardExpanded from "./DiaryCardExpanded";
 
 function buildGreeting(isFirstEver) {
   if (isFirstEver) return "嗨，我是微光。今天过得怎么样？";
@@ -27,6 +28,7 @@ export default function ChatScreen() {
   const [userName, setUserName] = useState(() => loadData().userName);
   const [isLoading, setIsLoading] = useState(false);
   const [isDiaryGenerating, setIsDiaryGenerating] = useState(false);
+  const [expandedCard, setExpandedCard] = useState(null);
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
   const inactivityTimerRef = useRef(null);
@@ -58,33 +60,35 @@ export default function ChatScreen() {
     return () => clearTimeout(inactivityTimerRef.current);
   }, []);
 
-  const CLOSING_LINES = [
-    "我先帮你把刚刚这些记下来。",
-    "我想我有点明白今天的感觉了。",
-    "那我先帮你记下来。",
-  ];
-
-  const triggerDiaryGeneration = useCallback(async (currentMessages) => {
+  const triggerDiaryGeneration = useCallback(async (currentMessages, currentUserName) => {
     setIsDiaryGenerating(true);
     setMessages(currentMessages);
     saveMessages(currentMessages);
 
     try {
-      const apiMessages = toApiMessages(currentMessages);
-      const data = await sendMessage(apiMessages, "diary");
+      const conversationMessages = toApiMessages(currentMessages);
+      const lastMsg = conversationMessages[conversationMessages.length - 1];
+      const trimmed = lastMsg?.role === "assistant" ? conversationMessages.slice(0, -1) : conversationMessages;
+      const apiMessages = [...trimmed, { role: "user", content: "好，请按格式写今天的日记。" }];
+      const data = await sendMessage(apiMessages, "diary", currentUserName);
       let parsed;
       try {
         const raw = data.content.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
         parsed = JSON.parse(raw);
       } catch {
+        const extract = (field) => {
+          const m = data.content.match(new RegExp(`"${field}"\\s*:\\s*"([\\s\\S]*?)"(?=\\s*[,}])`));
+          return m ? m[1].replace(/\\n/g, "\n") : null;
+        };
         parsed = {
-          date: `${new Date().getMonth() + 1}月${new Date().getDate()}日`,
-          title: "今天的一段时光",
-          body: data.content,
-          observation: "在微光看来，这是属于你的一天。",
+          date: extract("date") || `${new Date().getMonth() + 1}月${new Date().getDate()}日`,
+          title: extract("title") || "今天的一段时光",
+          body: extract("body") || data.content,
+          observation: extract("observation") || null,
         };
       }
 
+      const showObservation = Math.random() < 0.7;
       const diaryMsg = {
         id: crypto.randomUUID(),
         role: "ai",
@@ -94,12 +98,25 @@ export default function ChatScreen() {
           date: parsed.date,
           title: parsed.title,
           body: parsed.body,
-          observation: parsed.observation,
+          observation: showObservation ? parsed.observation : null,
         },
         timestamp: Date.now(),
       };
 
-      const withDiary = [...currentMessages, diaryMsg];
+      const POST_DIARY_LINES = [
+        "还有什么想跟我分享的吗？随时欢迎哦。",
+        "今天还有别的吗？我都在。",
+        "还有什么没说完的，可以继续聊。",
+      ];
+      const inviteMsg = {
+        id: crypto.randomUUID(),
+        role: "ai",
+        type: "chat",
+        content: POST_DIARY_LINES[Math.floor(Math.random() * POST_DIARY_LINES.length)],
+        timestamp: Date.now(),
+      };
+
+      const withDiary = [...currentMessages, diaryMsg, inviteMsg];
       setMessages(withDiary);
       saveMessages(withDiary);
     } catch (err) {
@@ -126,7 +143,9 @@ export default function ChatScreen() {
   }, []);
 
   function toApiMessages(msgs) {
+    const lastDiaryIdx = msgs.reduce((acc, m, i) => m.type === "diary" ? i : acc, -1);
     return msgs
+      .slice(lastDiaryIdx + 1)
       .filter((m) => m.type === "chat" && m.content && !m.isError)
       .map((m) => ({
         role: m.role === "ai" ? "assistant" : "user",
@@ -160,7 +179,7 @@ export default function ChatScreen() {
 
     try {
       const apiMessages = toApiMessages(withUser);
-      const data = await sendMessage(apiMessages, "chat");
+      const data = await sendMessage(apiMessages, "chat", userName);
       console.log("API response:", data);
       let parsed;
       try {
@@ -185,23 +204,12 @@ export default function ChatScreen() {
         saveUserName(detectedName);
         setUserName(detectedName);
       }
-
-      if (parsed.shouldEnd) {
-        const closingLine = CLOSING_LINES[Math.floor(Math.random() * CLOSING_LINES.length)];
-        const closingMsg = {
-          id: crypto.randomUUID(),
-          role: "ai",
-          type: "chat",
-          content: closingLine,
-          timestamp: Date.now(),
-        };
-        withAi = [...withAi, closingMsg];
-      }
+      const currentUserName = loadData().userName || userName;
 
       setIsLoading(false);
 
       if (parsed.shouldEnd) {
-        triggerDiaryGeneration(withAi);
+        triggerDiaryGeneration(withAi, currentUserName);
       } else {
         setMessages(withAi);
         saveMessages(withAi);
@@ -225,6 +233,10 @@ export default function ChatScreen() {
   }
 
   return (
+    <>
+    {expandedCard && (
+      <DiaryCardExpanded diaryData={expandedCard} onClose={() => setExpandedCard(null)} />
+    )}
     <div className="chat-screen">
       <div className="message-list">
         {hasPastMessages && (
@@ -232,7 +244,7 @@ export default function ChatScreen() {
         )}
         {messages.map((msg) => {
           if (msg.type === "diary") {
-            return <DiaryCard key={msg.id} diaryData={msg.diaryData} />;
+            return <DiaryCard key={msg.id} diaryData={msg.diaryData} onClick={() => setExpandedCard(msg.diaryData)} />;
           }
           return (
             <MessageBubble key={msg.id} role={msg.role} content={msg.content} />
@@ -262,5 +274,6 @@ export default function ChatScreen() {
         </button>
       </form>
     </div>
+    </>
   );
 }
