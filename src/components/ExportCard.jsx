@@ -16,7 +16,7 @@ const ExportCard = forwardRef(function ExportCard({ diaryData }, ref) {
       </div>
       {observation && <p className="diary-observation">{observation}</p>}
       <div className="diary-spacer" />
-      <img className="export-logo" src="/logo.png" alt="" />
+      <p className="export-logo-text">微光日记</p>
     </div>
   );
 });

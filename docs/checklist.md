@@ -62,13 +62,13 @@
   Acceptance: After the loading animation, a beautifully styled diary card appears inline in the chat thread. It contains date, title, 2–3 paragraphs of body in third person, and the "在微光看来，" observation line. The card feels calm and editorial — warm off-white background, literary typeface, spacious. The diary card persists on page refresh.
   Verify: Complete a conversation end-to-end. Confirm the diary card appears after the loading animation. Read the content — does the voice feel like 微光? Does it only reflect what was actually said (no invented details)? Refresh the page and confirm the diary card is still there.
 
-- [ ] **9. DiaryCardExpanded**
+- [x] **9. DiaryCardExpanded**
   Spec ref: `spec.md > Frontend > DiaryCardExpanded`
   What to build: Add `expandedCard` state to `ChatScreen` (null or a diaryData object). When a `DiaryCard` is tapped/clicked, set `expandedCard` to that card's diaryData. Render `DiaryCardExpanded.jsx` as a fixed-position overlay: semi-transparent black background covering the full screen, the diary card centered and enlarged. Same content as the inline card. Tapping outside the card (on the dark overlay) dismisses it (sets `expandedCard` to null). "保存图片" button also present in the expanded state. The transition should feel like "entering a quiet moment" — not a jarring popup.
   Acceptance: Tapping any diary card in the chat darkens the screen and shows an enlarged version of the card. Tapping outside the card returns to the chat. The reading state feels calm and immersive, not like a dialog box.
   Verify: Tap the diary card. Confirm the overlay appears with darkened background and enlarged card. Read the content in the expanded state. Tap outside the card and confirm it dismisses cleanly.
 
-- [ ] **10. ExportCard + save as photo**
+- [x] **10. ExportCard + save as photo**
   Spec ref: `spec.md > Image Export`, `spec.md > Frontend > ExportCard`
   What to build: Build `ExportCard.jsx` — a visually identical copy of the diary card, rendered off-screen (positioned outside the viewport using CSS: `position: absolute; left: -9999px`). Fixed width 390px. Background `#F7F7F5`. Same content: date, title, body, observation. 微光 logo (`public/logo.png`) in the lower right corner — light in color, visually subtle. Wire the "保存图片" button in both `DiaryCard` and `DiaryCardExpanded`: on click, call `html2canvas(exportCardRef.current)` to capture the off-screen ExportCard as a canvas, convert to PNG data URL via `canvas.toDataURL("image/png")`, create an `<a>` element with `download="微光日记.png"` and `href=dataUrl`, programmatically click it to trigger browser download. Add `html2canvas` to dependencies: `npm install html2canvas`.
   Acceptance: Tapping "保存图片" downloads a clean PNG file named "微光日记.png". The downloaded image shows the diary card on a warm off-white background with the subtle 微光 logo, with no surrounding chat UI visible in the image.

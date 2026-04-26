@@ -106,6 +106,22 @@ Core story she articulated: "Young people in China full of anxiety about their f
 
 ## /build
 
+### Step 10: ExportCard + save as photo
+
+**What was built:** `ExportCard.jsx` built as a `forwardRef` component rendered off-screen (`left: -9999px`) at fixed 390px width. Displays the same diary content (date, title, body, observation) plus a subtle 微光 logo (`export-logo` class, 0.25 opacity) at the bottom. `handleSave` added to ChatScreen — sets `exportData` state and flips a `pendingCapture` ref; a `useEffect` watching `exportData` calls `html2canvas(exportRef.current, { scale: 2 })` then downloads the PNG via a programmatic `<a>` click. `onSave` prop wired into both `DiaryCard` (with `e.stopPropagation()` so tapping save doesn't open the expanded view) and `DiaryCardExpanded`. Build compiles clean.
+
+**Verification:** Pending learner confirmation.
+
+**Issues:** None.
+
+### Step 8: Diary generation + DiaryCard
+
+**What was built:** Extended `triggerDiaryGeneration` in `ChatScreen.jsx` to make the actual diary API call (`sendMessage(apiMessages, "diary")`), parse the `{ date, title, body, observation }` response, create a diary message object, and append it to `messages[]`. `DiaryCard.jsx` built with date, title, body (split on `\n\n`), observation line, and "保存图片" button (not wired yet). ChatScreen render updated to display `DiaryCard` for `type: "diary"` messages. Diary card styles added to `index.css` — warm off-white background, generous line height, muted accent color on observation.
+
+**Verification:** Pending learner confirmation.
+
+**Issues:** None.
+
 ### Step 4: localStorage schema
 
 **What was built:** Filled `src/lib/storage.js` with all five functions — `loadData()`, `saveMessages()`, `saveUserName()`, `updateSessionDate()`, `isNewDay()`. All localStorage access routed through this single file using the `"weiGuang"` key.
@@ -143,6 +159,16 @@ Core story she articulated: "Young people in China full of anxiety about their f
 **Verification:** Learner confirmed greeting appeared, user bubbles rendered right-aligned, messages persisted on refresh, and the past-messages hint appeared on re-open.
 
 **Comprehension check:** Asked why the greeting only fires when `isNewDay()` is true rather than on every mount. Answer: "isNewDay() checks if today is different from the last saved session date — so the greeting only fires once per day, not on every page refresh" — correct.
+
+**Issues:** None.
+
+### Step 7: Conversation ending + LoadingText
+
+**What was built:** `LoadingText.jsx` with a CSS breathing animation (`@keyframes breathe`, 2s cycle, opacity 0.3↔1). Rendered in the chat thread when `isDiaryGenerating: true`. Inactivity timer (`useRef`) resets on every user message; wired into `handleSubmit`. `triggerDiaryGeneration` extracted as a shared function used by both `shouldEnd` path and timer path.
+
+**Post-build adjustment:** Learner requested three changes after testing: (1) timer extended from 90s to 3 minutes; (2) inactivity message changed to "嗯，我们可以先停在这儿。\n你之后想继续，或者换个话题也可以。" — softer, open-ended rather than closing; (3) inactivity timer no longer triggers diary generation — conversation can resume naturally. This shifts the timer from a "force-end" mechanism to a gentle pause signal. Strong product instinct from learner.
+
+**Verification:** Both paths tested successfully — conversation end triggers breathing animation with input disabled; inactivity path confirmed working.
 
 **Issues:** None.
 

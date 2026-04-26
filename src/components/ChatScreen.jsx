@@ -36,7 +36,6 @@ export default function ChatScreen() {
   const bottomRef = useRef(null);
   const inactivityTimerRef = useRef(null);
   const exportRef = useRef(null);
-  const pendingCapture = useRef(false);
 
   useEffect(() => {
     if (isNewDay()) {
@@ -65,22 +64,21 @@ export default function ChatScreen() {
     return () => clearTimeout(inactivityTimerRef.current);
   }, []);
 
-  useEffect(() => {
-    if (pendingCapture.current && exportRef.current && exportData) {
-      pendingCapture.current = false;
-      html2canvas(exportRef.current, { useCORS: true, scale: 2 }).then((canvas) => {
-        const dataUrl = canvas.toDataURL("image/png");
-        const a = document.createElement("a");
-        a.download = "微光日记.png";
-        a.href = dataUrl;
-        a.click();
-      });
-    }
-  }, [exportData]);
-
   const handleSave = useCallback((diaryData) => {
     setExportData(diaryData);
-    pendingCapture.current = true;
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (exportRef.current) {
+          html2canvas(exportRef.current, { scale: 2, logging: false }).then((canvas) => {
+            const dataUrl = canvas.toDataURL("image/png");
+            const a = document.createElement("a");
+            a.download = "微光日记.png";
+            a.href = dataUrl;
+            a.click();
+          });
+        }
+      });
+    });
   }, []);
 
   const triggerDiaryGeneration = useCallback(async (currentMessages, currentUserName) => {
