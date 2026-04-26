@@ -1,4 +1,4 @@
-export default function DiaryCard({ diaryData, onClick }) {
+export default function DiaryCard({ diaryData, onClick, onSave }) {
   const { date, title, body, observation } = diaryData;
 
   return (
@@ -13,7 +13,12 @@ export default function DiaryCard({ diaryData, onClick }) {
       </div>
       {observation && <p className="diary-observation">{observation}</p>}
       <div className="diary-spacer" />
-      <button className="save-photo-btn">保存图片</button>
+      <button
+        className="save-photo-btn"
+        onClick={(e) => { e.stopPropagation(); onSave(diaryData); }}
+      >
+        保存图片
+      </button>
     </div>
   );
 }

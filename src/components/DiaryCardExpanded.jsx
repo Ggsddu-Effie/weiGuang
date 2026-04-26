@@ -1,4 +1,4 @@
-export default function DiaryCardExpanded({ diaryData, onClose }) {
+export default function DiaryCardExpanded({ diaryData, onClose, onSave }) {
   const { date, title, body, observation } = diaryData;
 
   return (
@@ -14,7 +14,7 @@ export default function DiaryCardExpanded({ diaryData, onClose }) {
         </div>
         {observation && <p className="diary-observation">{observation}</p>}
         <div className="diary-spacer" />
-        <button className="save-photo-btn">保存图片</button>
+        <button className="save-photo-btn" onClick={() => onSave(diaryData)}>保存图片</button>
       </div>
     </div>
   );

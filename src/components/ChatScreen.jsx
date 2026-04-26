@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import html2canvas from "html2canvas";
 import {
   loadData,
   saveMessages,
@@ -11,6 +12,7 @@ import MessageBubble from "./MessageBubble";
 import LoadingText from "./LoadingText";
 import DiaryCard from "./DiaryCard";
 import DiaryCardExpanded from "./DiaryCardExpanded";
+import ExportCard from "./ExportCard";
 
 function buildGreeting(isFirstEver) {
   if (isFirstEver) return "嗨，我是微光。今天过得怎么样？";
@@ -29,9 +31,12 @@ export default function ChatScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [isDiaryGenerating, setIsDiaryGenerating] = useState(false);
   const [expandedCard, setExpandedCard] = useState(null);
+  const [exportData, setExportData] = useState(null);
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
   const inactivityTimerRef = useRef(null);
+  const exportRef = useRef(null);
+  const pendingCapture = useRef(false);
 
   useEffect(() => {
     if (isNewDay()) {
@@ -58,6 +63,24 @@ export default function ChatScreen() {
 
   useEffect(() => {
     return () => clearTimeout(inactivityTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    if (pendingCapture.current && exportRef.current && exportData) {
+      pendingCapture.current = false;
+      html2canvas(exportRef.current, { useCORS: true, scale: 2 }).then((canvas) => {
+        const dataUrl = canvas.toDataURL("image/png");
+        const a = document.createElement("a");
+        a.download = "微光日记.png";
+        a.href = dataUrl;
+        a.click();
+      });
+    }
+  }, [exportData]);
+
+  const handleSave = useCallback((diaryData) => {
+    setExportData(diaryData);
+    pendingCapture.current = true;
   }, []);
 
   const triggerDiaryGeneration = useCallback(async (currentMessages, currentUserName) => {
@@ -236,8 +259,9 @@ export default function ChatScreen() {
 
   return (
     <>
+    <ExportCard ref={exportRef} diaryData={exportData} />
     {expandedCard && (
-      <DiaryCardExpanded diaryData={expandedCard} onClose={() => setExpandedCard(null)} />
+      <DiaryCardExpanded diaryData={expandedCard} onClose={() => setExpandedCard(null)} onSave={handleSave} />
     )}
     <div className="chat-screen">
       <div className="message-list">
@@ -246,7 +270,7 @@ export default function ChatScreen() {
         )}
         {messages.map((msg) => {
           if (msg.type === "diary") {
-            return <DiaryCard key={msg.id} diaryData={msg.diaryData} onClick={() => setExpandedCard(msg.diaryData)} />;
+            return <DiaryCard key={msg.id} diaryData={msg.diaryData} onClick={() => setExpandedCard(msg.diaryData)} onSave={handleSave} />;
           }
           return (
             <MessageBubble key={msg.id} role={msg.role} content={msg.content} />

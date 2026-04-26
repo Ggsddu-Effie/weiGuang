@@ -242,3 +242,23 @@ body {
   from { transform: translateY(12px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* ExportCard — off-screen, captured by html2canvas */
+.export-card {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  width: 390px;
+  background: #F7F7F5;
+  padding: 40px 32px 32px;
+  font-family: 'Noto Serif SC', serif;
+  box-sizing: border-box;
+}
+
+.export-logo {
+  display: block;
+  width: 36px;
+  margin-top: 24px;
+  margin-left: auto;
+  opacity: 0.25;
+}
