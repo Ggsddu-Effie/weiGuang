@@ -187,7 +187,9 @@ export default function ChatScreen() {
         parsed = JSON.parse(raw);
       } catch (parseErr) {
         console.error("JSON parse failed:", parseErr, "raw content:", data.content);
-        parsed = { message: data.content.trim() || "微光走神了一下，请再说一遍。", shouldEnd: false };
+        const raw = data.content.trim();
+        const looksLikeEnding = /记下来|先记|明白今天|停在这/.test(raw);
+        parsed = { message: raw || "微光走神了一下，请再说一遍。", shouldEnd: looksLikeEnding };
       }
 
       const aiMsg = {
