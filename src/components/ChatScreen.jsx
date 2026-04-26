@@ -209,7 +209,7 @@ export default function ChatScreen() {
       setIsLoading(false);
 
       if (parsed.shouldEnd) {
-        triggerDiaryGeneration(withAi, currentUserName);
+        triggerDiaryGeneration(withUser, currentUserName);
       } else {
         setMessages(withAi);
         saveMessages(withAi);
