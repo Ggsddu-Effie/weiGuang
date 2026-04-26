@@ -1,8 +1,8 @@
-export async function sendMessage(messages, mode) {
+export async function sendMessage(messages, mode, userName) {
   const response = await fetch("/api/claude", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ messages, mode }),
+    body: JSON.stringify({ messages, mode, userName, hour: new Date().getHours() }),
   });
 
   if (!response.ok) {
